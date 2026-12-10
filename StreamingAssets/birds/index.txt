@@ -7,16 +7,13 @@ benimashiko
 binzui
 black_faced_spoonbill
 black_headed_gull
-black_kite
 black_tailed_gull
 blue_rock_thrush
-brown_eared_bulbul
 bull_headed_shrike
 common_kestrel
 common_sandpiper
 daurian_redstart
 dunlin
-eastern_spot_billed_duck
 eurasian_curlew
 eurasian_oystercatcher
 eurasian_teal
@@ -35,7 +32,6 @@ iwahibari
 iwatsubame
 japanese_cormorant
 japanese_wagtail
-japanese_white_eye
 kakkou
 kawaaisa
 kayakuguri
@@ -57,7 +53,6 @@ nogoma
 nosuri
 ojirowashi
 ooakagera
-oohakucho
 oojishigi
 oowashi
 oriental_greenfinch
@@ -78,7 +73,6 @@ tancho
 tsutsudori
 uso
 vega_gull
-white_cheeked_starling
 white_wagtail
 yamagera
 yukihoojiro
