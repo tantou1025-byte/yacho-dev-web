@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"><style>html,body,#unity-container,#unity-canvas{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;overscroll-behavior:none}</style>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <title>野鳥手帖 アラスカ編（スマホ試遊）</title>
+    <link rel="shortcut icon" href="TemplateData/favicon.ico">
+    <link rel="stylesheet" href="TemplateData/style.css">
+  <script id="yacho-warm">
+(function(){try{
+  var mob=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform)); if(!window.DecompressionStream||window.__noWarm)return;
+  var c=document.createElement('canvas');c.width=c.height=4;var g=c.getContext('webgl2');if(!g)return;
+  g.getSupportedExtensions().forEach(function(n){g.getExtension(n)});   // ゲーム本体と同じ拡張を使える状態にする（KHR_parallel_shader_compile があれば、並行して組み立てる）
+  fetch((mob?'shaders_low.gz':'shaders_high.gz')+'?v=7856452c').then(function(r){if(!r.ok)throw 0;return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()}).then(function(d){
+    var keep=window.__yachoWarm={g:g,p:[]},sh={},i=0;
+    function mk(t,k){var id=t+':'+k;if(sh[id])return sh[id];var s=g.createShader(t);g.shaderSource(s,d.s[k]);g.compileShader(s);return sh[id]=s}
+    (function step(){for(var n=0;n<4&&i<d.p.length;n++,i++){var q=d.p[i],p=g.createProgram();g.attachShader(p,mk(g.VERTEX_SHADER,q[0]));g.attachShader(p,mk(g.FRAGMENT_SHADER,q[1]));q[2].forEach(function(b){g.bindAttribLocation(p,b[0],b[1])});g.linkProgram(p);keep.p.push(p)}
+      g.flush(); if(i<d.p.length)setTimeout(step,0)})();
+    setTimeout(function(){keep.p.forEach(function(p){g.deleteProgram(p)});for(var k in sh)g.deleteShader(sh[k]);var x=g.getExtension('WEBGL_lose_context');if(x)x.loseContext();window.__yachoWarm=null},90000);   // 役目を終えたら片づける
+  }).catch(function(){});
+}catch(e){}})();
+</script>
+</head>
+  <body>
+<!-- 野鳥手帖 アラスカ編：読み込み中の画面（元作品の物を、アラスカにいる5種・寒色にした。AlaskaWebBuild が index.html の <body> の直後に入れる）
+     鳥が1羽ずつ順番に出てきて、その鳥らしい動きをする。
+     スマホで重くならないように：画像は使わない（SVG の線画をページに直接書く）。動きは transform と opacity だけ（ブラウザが合成だけで動かせ、
+     ゲーム本体の読み込みで JavaScript が忙しい間も止まりにくい）。順番もすべて CSS の時間差で決め、JavaScript のタイマーは使わない。 -->
+<style id="yacho-loader-style">
+#unity-loading-bar{display:none!important}
+#yl{position:fixed;inset:0;z-index:50;background:#e4ecf0;color:#3a3127;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif;transition:opacity .5s;--ink:#3a3127;--ink2:#6b5844;--paper:#e4ecf0;--off:0s}
+#yl.yl-out{opacity:0;pointer-events:none}
+#yl h1{font-size:26px;font-weight:600;letter-spacing:.35em;margin:0 0 6px .35em;text-align:center}
+#yl h1 small{font-size:15px;font-weight:400}
+#yl .yl-stage{position:relative;width:200px;height:170px}
+#yl .yl-b{position:absolute;left:0;top:0;width:200px;height:170px;opacity:0;will-change:opacity,transform;
+  --d:calc(var(--k) * 1.4s - var(--off));animation:yl-show 14s linear var(--d) infinite}
+#yl .yl-b>.yl-name{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:15px;letter-spacing:.2em}
+#yl .yl-m,#yl .yl-p{position:absolute;left:0;top:0;width:200px;height:140px;will-change:transform}
+#yl .yl-m>.yl-p{left:0;top:0}
+#yl .yl-p svg,#yl .yl-m>svg{position:absolute;left:0;top:0;width:200px;height:140px;overflow:visible}
+#yl .yl-a{animation-duration:1.4s;animation-delay:var(--d);animation-iteration-count:infinite;animation-timing-function:ease-in-out}
+#yl .yl-bar{width:180px;height:2px;background:rgba(38,56,68,.18);margin-top:14px;border-radius:1px;overflow:hidden}
+#yl .yl-bar>i{display:block;height:100%;width:100%;background:#3a3127;transform-origin:0 50%;transform:scaleX(0);transition:transform .3s}
+#yl .yl-note{font-size:12px;margin-top:8px;opacity:.7;letter-spacing:.15em}
+/* 1羽が出ている間（1.4秒）：さっと現れて、最後にふっと消える。10羽で1周 14秒 */
+@keyframes yl-show{0%{opacity:0;transform:scale(.9)}0.9%{opacity:1;transform:scale(1)}9.3%{opacity:1;transform:scale(1)}10%{opacity:0;transform:scale(1)}100%{opacity:0}}
+/* スズメ：ちょんちょんと2回はねて、地面をつつく */
+@keyframes yl-hop{0%{transform:translate(-22px,0)}12%{transform:translate(-15px,-17px)}24%{transform:translate(-8px,0)}36%{transform:translate(-1px,-17px)}48%,100%{transform:translate(6px,0)}}
+@keyframes yl-peck{0%,52%{transform:rotate(0)}58%,64%{transform:rotate(55deg)}69%{transform:rotate(12deg)}74%,80%{transform:rotate(55deg)}87%,100%{transform:rotate(0)}}
+/* シジュウカラ：枝の上で首をかしげ、尾をぴっと振る */
+@keyframes yl-tilt{0%,15%{transform:rotate(0)}22%,40%{transform:rotate(-22deg)}48%,66%{transform:rotate(18deg)}74%,100%{transform:rotate(0)}}
+@keyframes yl-flick{0%,30%{transform:rotate(0)}34%{transform:rotate(-22deg)}40%,62%{transform:rotate(0)}66%{transform:rotate(-22deg)}72%,100%{transform:rotate(0)}}
+/* ハクセキレイ：すたすた歩き、長い尾を上下に振る */
+@keyframes yl-walk{0%{transform:translate(-26px,0)}100%{transform:translate(26px,0)}}
+@keyframes yl-legA{0%,50%,100%{transform:rotate(-24deg)}25%,75%{transform:rotate(22deg)}}
+@keyframes yl-legB{0%,50%,100%{transform:rotate(22deg)}25%,75%{transform:rotate(-24deg)}}
+@keyframes yl-wag{0%,20%,40%,60%,80%,100%{transform:rotate(-14deg)}10%,30%,50%,70%,90%{transform:rotate(12deg)}}
+/* カルガモ：水に浮いてゆれ、くるっと逆立ちして水の中の草を食べる */
+@keyframes yl-bob{0%,100%{transform:translate(0,0)}25%{transform:translate(0,2px)}50%{transform:translate(0,-1px)}75%{transform:translate(0,2px)}}
+/* 泳ぐ姿が前へ傾いて消え、入れかわりにお尻と足が水から出た「逆立ち」の姿が出る */
+@keyframes yl-swimA{0%,24%{opacity:1;transform:rotate(0)}34%,74%{opacity:0;transform:rotate(40deg)}84%,100%{opacity:1;transform:rotate(0)}}
+@keyframes yl-tipB{0%,26%{opacity:0;transform:translate(0,7px)}36%,72%{opacity:1;transform:translate(0,0)}82%,100%{opacity:0;transform:translate(0,7px)}}
+@keyframes yl-paddle{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(14deg)}}
+/* アオサギ：じっと立ち、首をすっと伸ばして魚をねらう */
+@keyframes yl-strike{0%,30%{transform:rotate(0)}38%{transform:rotate(-8deg)}48%{transform:rotate(36deg)}58%,70%{transform:rotate(30deg)}86%,100%{transform:rotate(0)}}
+@keyframes yl-step{0%,10%{transform:rotate(0)}18%,26%{transform:rotate(-34deg)}34%,100%{transform:rotate(0)}}
+/* ツバメ：すばやく羽ばたき、すいっと横切る */
+@keyframes yl-fly{0%{transform:translate(-56px,16px) rotate(-6deg)}50%{transform:translate(0,-4px) rotate(2deg)}100%{transform:translate(56px,8px) rotate(-4deg)}}
+@keyframes yl-flap{0%,100%{transform:scaleY(1)}50%{transform:scaleY(-.45)}}
+/* ハシブトガラス：胸をそらして「カァ」と鳴く */
+@keyframes yl-caw{0%,14%,46%,58%,90%,100%{transform:rotate(0)}22%,38%,66%,82%{transform:rotate(-14deg)}}
+@keyframes yl-jaw{0%,18%,42%,62%,86%,100%{transform:rotate(0)}24%,36%,68%,80%{transform:rotate(24deg)}}
+@keyframes yl-voice{0%,20%,40%,64%,84%,100%{opacity:0;transform:translate(0,0)}26%,70%{opacity:1;transform:translate(4px,-2px)}36%,80%{opacity:.6;transform:translate(10px,-5px)}}
+/* カワセミ：枝の上で頭をひょこひょこ動かす */
+@keyframes yl-nod{0%,10%,30%,50%,70%,100%{transform:translate(0,0) rotate(0)}20%,60%{transform:translate(0,5px) rotate(16deg)}40%,80%{transform:translate(0,-3px) rotate(-9deg)}}
+/* トビ：翼を広げて、ゆったり輪を描く */
+@keyframes yl-soar{0%{transform:translate(-36px,10px) rotate(-8deg)}50%{transform:translate(4px,-8px) rotate(6deg)}100%{transform:translate(40px,4px) rotate(-4deg)}}
+/* シマエナガ：枝の上で、まんまるの体をふくらませて、ぴょんとはねる */
+@keyframes yl-puff{0%,100%{transform:translate(0,0) scale(1,1)}12%{transform:translate(0,2px) scale(1.12,.86)}26%{transform:translate(0,-16px) scale(.94,1.08)}40%{transform:translate(0,2px) scale(1.12,.88)}52%,64%{transform:translate(0,0) scale(1,1)}72%{transform:translate(0,0) scale(1.08,1.06)}84%{transform:translate(0,0) scale(1,1)}}
+@media (prefers-reduced-motion:reduce){#yl .yl-a{animation:none}}
+</style>
+<div id="yl">
+  <h1>野鳥手帖<br><small>アラスカ編</small></h1>
+  <div class="yl-stage">
+    <!-- 0 -->
+    <div class="yl-b" style="--k:0">
+      <div class="yl-m yl-a" style="animation-name:yl-walk;animation-timing-function:linear">
+        <div class="yl-p yl-a" style="animation-name:yl-legA;animation-duration:.35s;transform-origin:47% 74%"><svg viewBox="0 0 100 70"><path d="M47 52 L47 61" stroke="#3a3127" stroke-width="1.4" stroke-linecap="round"/></svg></div>
+        <div class="yl-p yl-a" style="animation-name:yl-legB;animation-duration:.35s;transform-origin:52% 74%"><svg viewBox="0 0 100 70"><path d="M52 52 L52 61" stroke="#3a3127" stroke-width="1.4" stroke-linecap="round"/></svg></div>
+        <div class="yl-p yl-a" style="animation-name:yl-wag;animation-duration:1.4s;transform-origin:38% 70%"><svg viewBox="0 0 100 70"><polygon points="38,47 17,49 17,52.5 38,51" fill="#3a3127"/><polygon points="20,49.4 17,49.6 17,52.2 20,52" fill="#e4ecf0"/></svg></div>
+        <svg viewBox="0 0 100 70"><ellipse cx="48" cy="47" rx="12" ry="6.3" transform="rotate(-8 48 47)" fill="#3a3127"/>
+          <path d="M39 45 Q48 41 56 44 Q48 49 39 47 Z" fill="#6b5844"/>
+          <circle cx="59" cy="40.5" r="5.4" fill="#3a3127"/><ellipse cx="59.5" cy="42" rx="3.7" ry="2.8" fill="#e4ecf0"/>
+          <polygon points="64,39.2 68.5,40.5 64,41.6" fill="#3a3127"/><circle cx="60.6" cy="40.4" r=".9" fill="#3a3127"/></svg>
+      </div>
+      <div class="yl-name" data-ja="ハクセキレイ" data-en="White Wagtail" data-zh="白鹡鸰"></div>
+    </div>
+    <!-- 1 -->
+    <div class="yl-b" style="--k:1">
+      <div class="yl-m yl-a" style="animation-name:yl-bob">
+        <div class="yl-p yl-a" style="animation-name:yl-tipB">
+          <svg viewBox="0 0 100 70"><path d="M41 56 Q37 45 45 38.5 Q51 34 56 38.5 Q61 46 58 56 Z" fill="#3a3127"/>
+            <path d="M46 52 Q45.5 43 51.5 39 Q51.5 47 49 54 Z" fill="#6b5844"/>
+            <polygon points="45.5,39.5 48.5,29 53.5,38.5" fill="#3a3127"/></svg>
+          <div class="yl-p yl-a" style="animation-name:yl-paddle;animation-duration:.5s;transform-origin:50% 54%"><svg viewBox="0 0 100 70">
+            <path d="M47.5 37 L44 31 M53 37 L56.5 31.5" stroke="#d9873a" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M42.5 30 L44 31 L45.5 30 M55 30.5 L56.5 31.5 L58 30.8" stroke="#d9873a" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg></div></div>
+        <div class="yl-p yl-a" style="animation-name:yl-swimA;transform-origin:47% 79%">
+          <svg viewBox="0 0 100 70"><path d="M26 49 Q29 39 47 39 Q63 39 69 47 Q65 56 47 56 Q33 56 26 49 Z" fill="#3a3127"/>
+            <polygon points="28,46 18,41 27,51" fill="#3a3127"/><path d="M35 43 Q47 40 60 44 Q48 47 35 46 Z" fill="#6b5844"/>
+            <path d="M59 43 Q59 32 65 28.5 Q71 26 74 31 Q74.5 35 70 36.5 Q66 38 66 45 Z" fill="#3a3127"/>
+            <path d="M64.5 31.5 Q69 30 73.5 31.6" stroke="#e4ecf0" stroke-width="1" fill="none"/>
+            <polygon points="73,30.5 81.5,33 80.5,35.5 72.5,34.8" fill="#3a3127"/><circle cx="80.3" cy="34" r="1.4" fill="#d9ad3c"/></svg></div>
+        <svg viewBox="0 0 100 70"><rect x="-10" y="54" width="120" height="44" fill="#e4ecf0"/>
+          <path d="M14 55 Q20 53 26 55 T38 55 M58 55 Q64 53 70 55 T82 55" stroke="#6b5844" stroke-width="1.1" fill="none"/></svg>
+      </div>
+      <div class="yl-name" data-ja="マガモ" data-en="Mallard" data-zh="绿头鸭"></div>
+    </div>
+    <!-- 2 -->
+    <div class="yl-b" style="--k:2">
+      <div class="yl-m">
+        <svg viewBox="0 0 100 70"><path d="M50 44 L49 64" stroke="#3a3127" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <div class="yl-p yl-a" style="animation-name:yl-step;transform-origin:45% 63%"><svg viewBox="0 0 100 70"><path d="M45 44 L44 64" stroke="#3a3127" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+        <svg viewBox="0 0 100 70"><ellipse cx="47" cy="39" rx="13" ry="6.5" transform="rotate(-16 47 39)" fill="#3a3127"/>
+          <polygon points="35,42 28,49 37,45" fill="#3a3127"/><path d="M38 38 Q47 33 56 35 Q48 41 38 41 Z" fill="#6b5844"/></svg>
+        <div class="yl-p yl-a" style="animation-name:yl-strike;transform-origin:56% 49%">
+          <svg viewBox="0 0 100 70"><path d="M56 35 Q62 27 58 21 Q55 15 61 11.5" stroke="#3a3127" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+            <ellipse cx="63.5" cy="11" rx="4.3" ry="3" fill="#3a3127"/><polygon points="66.5,9.6 80,12 66.5,12.8" fill="#3a3127"/>
+            <path d="M61 9.5 L50 8" stroke="#3a3127" stroke-width="1" stroke-linecap="round"/><circle cx="64.6" cy="10.4" r=".9" fill="#e4ecf0"/></svg></div>
+      </div>
+      <div class="yl-name" data-ja="オオアオサギ" data-en="Great Blue Heron" data-zh="大蓝鹭"></div>
+    </div>
+    <!-- 3 -->
+    <div class="yl-b" style="--k:3">
+      <div class="yl-m yl-a" style="animation-name:yl-fly;animation-timing-function:linear">
+        <!-- 奥の翼（細くとがった鎌の形） -->
+        <div class="yl-p yl-a" style="animation-name:yl-flap;animation-duration:.26s;transform-origin:50% 50%;opacity:.5"><svg viewBox="0 0 100 70"><path d="M48 34 Q46 24 30 13 Q27 11.5 29 14 Q41 25 53 35 Z" fill="#263553"/></svg></div>
+        <!-- 二つに分かれた長い尾（燕尾） -->
+        <svg viewBox="0 0 100 70"><path d="M39 36 L13 29.5 L37 39 Z" fill="#263553"/><path d="M39 39 L12 47 L38 41.5 Z" fill="#263553"/>
+          <!-- 体：背中は紺、おなかは白 -->
+          <ellipse cx="47" cy="38.5" rx="11" ry="6.6" fill="#263553"/>
+          <path d="M38 40 Q47 46 57 41 Q58 38.5 56 37.5 Q47 41 38 40 Z" fill="#fbf8ef"/>
+          <!-- 頭：大きめでまるく、のどと額が赤い -->
+          <circle cx="60" cy="34" r="7.4" fill="#263553"/>
+          <path d="M57.5 37.5 Q61 42.5 66.5 38.5 Q66 36 63 35.6 Q60 36.4 57.5 37.5 Z" fill="#c0442e"/>
+          <path d="M65.2 30.6 Q67.4 31.4 67.6 33.2 Q66 32.8 64.8 32.2 Z" fill="#c0442e"/>
+          <polygon points="67.2,33.2 71.5,34.6 67.2,35.8" fill="#3a3127"/>
+          <circle cx="62.8" cy="32.6" r="1.6" fill="#fbf8ef"/><circle cx="63.2" cy="32.7" r=".9" fill="#3a3127"/></svg>
+        <!-- 手前の翼 -->
+        <div class="yl-p yl-a" style="animation-name:yl-flap;animation-duration:.26s;transform-origin:50% 50%"><svg viewBox="0 0 100 70"><path d="M45 35.5 Q42 21 24 9 Q21 7.5 23.5 10.5 Q40 21 55 36 Z" fill="#263553"/><path d="M47 33 Q44 25 33 17" stroke="#4a5d82" stroke-width=".9" fill="none"/></svg></div>
+      </div>
+      <div class="yl-name" data-ja="ツバメ" data-en="Barn Swallow" data-zh="家燕"></div>
+    </div>
+    <!-- 4 -->
+    <div class="yl-b" style="--k:4">
+      <div class="yl-m">
+        <svg viewBox="0 0 100 70"><path d="M45 52 L43 62 M51 52 L52 62" stroke="#3a3127" stroke-width="2.3" stroke-linecap="round"/>
+          <polygon points="33,46 14,51 16,56.5 35,52" fill="#3a3127"/></svg>
+        <div class="yl-p yl-a" style="animation-name:yl-caw;transform-origin:47% 66%">
+          <svg viewBox="0 0 100 70"><ellipse cx="47" cy="43" rx="17" ry="10.5" transform="rotate(-16 47 43)" fill="#3a3127"/>
+            <path d="M36 40 Q48 33 60 37 Q48 47 36 45 Z" fill="#4c4036"/>
+            <circle cx="63" cy="30.5" r="8.8" fill="#3a3127"/><path d="M67 25 Q75 25.5 81 31.5 L69 33 Z" fill="#3a3127"/>
+            <circle cx="65.4" cy="28.4" r="1.2" fill="#e4ecf0"/></svg>
+          <div class="yl-p yl-a" style="animation-name:yl-jaw;transform-origin:69% 47%"><svg viewBox="0 0 100 70"><path d="M68.5 33 L80.5 32 Q75 35.5 69.5 36 Z" fill="#3a3127"/></svg></div>
+          <div class="yl-p yl-a" style="animation-name:yl-voice"><svg viewBox="0 0 100 70"><path d="M85 26 Q88 30 85 34 M89 23 Q93 30 89 37" stroke="#6b5844" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg></div>
+        </div>
+      </div>
+      <div class="yl-name" data-ja="ワタリガラス" data-en="Common Raven" data-zh="渡鸦"></div>
+    </div>
+    <!-- 5 -->
+    <div class="yl-b" style="--k:5">
+      <div class="yl-m yl-a" style="animation-name:yl-walk;animation-timing-function:linear">
+        <div class="yl-p yl-a" style="animation-name:yl-legA;animation-duration:.35s;transform-origin:47% 74%"><svg viewBox="0 0 100 70"><path d="M47 52 L47 61" stroke="#3a3127" stroke-width="1.4" stroke-linecap="round"/></svg></div>
+        <div class="yl-p yl-a" style="animation-name:yl-legB;animation-duration:.35s;transform-origin:52% 74%"><svg viewBox="0 0 100 70"><path d="M52 52 L52 61" stroke="#3a3127" stroke-width="1.4" stroke-linecap="round"/></svg></div>
+        <div class="yl-p yl-a" style="animation-name:yl-wag;animation-duration:1.4s;transform-origin:38% 70%"><svg viewBox="0 0 100 70"><polygon points="38,47 17,49 17,52.5 38,51" fill="#3a3127"/><polygon points="20,49.4 17,49.6 17,52.2 20,52" fill="#e4ecf0"/></svg></div>
+        <svg viewBox="0 0 100 70"><ellipse cx="48" cy="47" rx="12" ry="6.3" transform="rotate(-8 48 47)" fill="#3a3127"/>
+          <path d="M39 45 Q48 41 56 44 Q48 49 39 47 Z" fill="#6b5844"/>
+          <circle cx="59" cy="40.5" r="5.4" fill="#3a3127"/><ellipse cx="59.5" cy="42" rx="3.7" ry="2.8" fill="#e4ecf0"/>
+          <polygon points="64,39.2 68.5,40.5 64,41.6" fill="#3a3127"/><circle cx="60.6" cy="40.4" r=".9" fill="#3a3127"/></svg>
+      </div>
+      <div class="yl-name" data-ja="ハクセキレイ" data-en="White Wagtail" data-zh="白鹡鸰"></div>
+    </div>
+    <!-- 6 -->
+    <div class="yl-b" style="--k:6">
+      <div class="yl-m yl-a" style="animation-name:yl-bob">
+        <div class="yl-p yl-a" style="animation-name:yl-tipB">
+          <svg viewBox="0 0 100 70"><path d="M41 56 Q37 45 45 38.5 Q51 34 56 38.5 Q61 46 58 56 Z" fill="#3a3127"/>
+            <path d="M46 52 Q45.5 43 51.5 39 Q51.5 47 49 54 Z" fill="#6b5844"/>
+            <polygon points="45.5,39.5 48.5,29 53.5,38.5" fill="#3a3127"/></svg>
+          <div class="yl-p yl-a" style="animation-name:yl-paddle;animation-duration:.5s;transform-origin:50% 54%"><svg viewBox="0 0 100 70">
+            <path d="M47.5 37 L44 31 M53 37 L56.5 31.5" stroke="#d9873a" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M42.5 30 L44 31 L45.5 30 M55 30.5 L56.5 31.5 L58 30.8" stroke="#d9873a" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg></div></div>
+        <div class="yl-p yl-a" style="animation-name:yl-swimA;transform-origin:47% 79%">
+          <svg viewBox="0 0 100 70"><path d="M26 49 Q29 39 47 39 Q63 39 69 47 Q65 56 47 56 Q33 56 26 49 Z" fill="#3a3127"/>
+            <polygon points="28,46 18,41 27,51" fill="#3a3127"/><path d="M35 43 Q47 40 60 44 Q48 47 35 46 Z" fill="#6b5844"/>
+            <path d="M59 43 Q59 32 65 28.5 Q71 26 74 31 Q74.5 35 70 36.5 Q66 38 66 45 Z" fill="#3a3127"/>
+            <path d="M64.5 31.5 Q69 30 73.5 31.6" stroke="#e4ecf0" stroke-width="1" fill="none"/>
+            <polygon points="73,30.5 81.5,33 80.5,35.5 72.5,34.8" fill="#3a3127"/><circle cx="80.3" cy="34" r="1.4" fill="#d9ad3c"/></svg></div>
+        <svg viewBox="0 0 100 70"><rect x="-10" y="54" width="120" height="44" fill="#e4ecf0"/>
+          <path d="M14 55 Q20 53 26 55 T38 55 M58 55 Q64 53 70 55 T82 55" stroke="#6b5844" stroke-width="1.1" fill="none"/></svg>
+      </div>
+      <div class="yl-name" data-ja="マガモ" data-en="Mallard" data-zh="绿头鸭"></div>
+    </div>
+    <!-- 7 -->
+    <div class="yl-b" style="--k:7">
+      <div class="yl-m">
+        <svg viewBox="0 0 100 70"><path d="M50 44 L49 64" stroke="#3a3127" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <div class="yl-p yl-a" style="animation-name:yl-step;transform-origin:45% 63%"><svg viewBox="0 0 100 70"><path d="M45 44 L44 64" stroke="#3a3127" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+        <svg viewBox="0 0 100 70"><ellipse cx="47" cy="39" rx="13" ry="6.5" transform="rotate(-16 47 39)" fill="#3a3127"/>
+          <polygon points="35,42 28,49 37,45" fill="#3a3127"/><path d="M38 38 Q47 33 56 35 Q48 41 38 41 Z" fill="#6b5844"/></svg>
+        <div class="yl-p yl-a" style="animation-name:yl-strike;transform-origin:56% 49%">
+          <svg viewBox="0 0 100 70"><path d="M56 35 Q62 27 58 21 Q55 15 61 11.5" stroke="#3a3127" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+            <ellipse cx="63.5" cy="11" rx="4.3" ry="3" fill="#3a3127"/><polygon points="66.5,9.6 80,12 66.5,12.8" fill="#3a3127"/>
+            <path d="M61 9.5 L50 8" stroke="#3a3127" stroke-width="1" stroke-linecap="round"/><circle cx="64.6" cy="10.4" r=".9" fill="#e4ecf0"/></svg></div>
+      </div>
+      <div class="yl-name" data-ja="オオアオサギ" data-en="Great Blue Heron" data-zh="大蓝鹭"></div>
+    </div>
+    <!-- 8 -->
+    <div class="yl-b" style="--k:8">
+      <div class="yl-m yl-a" style="animation-name:yl-fly;animation-timing-function:linear">
+        <!-- 奥の翼（細くとがった鎌の形） -->
+        <div class="yl-p yl-a" style="animation-name:yl-flap;animation-duration:.26s;transform-origin:50% 50%;opacity:.5"><svg viewBox="0 0 100 70"><path d="M48 34 Q46 24 30 13 Q27 11.5 29 14 Q41 25 53 35 Z" fill="#263553"/></svg></div>
+        <!-- 二つに分かれた長い尾（燕尾） -->
+        <svg viewBox="0 0 100 70"><path d="M39 36 L13 29.5 L37 39 Z" fill="#263553"/><path d="M39 39 L12 47 L38 41.5 Z" fill="#263553"/>
+          <!-- 体：背中は紺、おなかは白 -->
+          <ellipse cx="47" cy="38.5" rx="11" ry="6.6" fill="#263553"/>
+          <path d="M38 40 Q47 46 57 41 Q58 38.5 56 37.5 Q47 41 38 40 Z" fill="#fbf8ef"/>
+          <!-- 頭：大きめでまるく、のどと額が赤い -->
+          <circle cx="60" cy="34" r="7.4" fill="#263553"/>
+          <path d="M57.5 37.5 Q61 42.5 66.5 38.5 Q66 36 63 35.6 Q60 36.4 57.5 37.5 Z" fill="#c0442e"/>
+          <path d="M65.2 30.6 Q67.4 31.4 67.6 33.2 Q66 32.8 64.8 32.2 Z" fill="#c0442e"/>
+          <polygon points="67.2,33.2 71.5,34.6 67.2,35.8" fill="#3a3127"/>
+          <circle cx="62.8" cy="32.6" r="1.6" fill="#fbf8ef"/><circle cx="63.2" cy="32.7" r=".9" fill="#3a3127"/></svg>
+        <!-- 手前の翼 -->
+        <div class="yl-p yl-a" style="animation-name:yl-flap;animation-duration:.26s;transform-origin:50% 50%"><svg viewBox="0 0 100 70"><path d="M45 35.5 Q42 21 24 9 Q21 7.5 23.5 10.5 Q40 21 55 36 Z" fill="#263553"/><path d="M47 33 Q44 25 33 17" stroke="#4a5d82" stroke-width=".9" fill="none"/></svg></div>
+      </div>
+      <div class="yl-name" data-ja="ツバメ" data-en="Barn Swallow" data-zh="家燕"></div>
+    </div>
+    <!-- 9 -->
+    <div class="yl-b" style="--k:9">
+      <div class="yl-m">
+        <svg viewBox="0 0 100 70"><path d="M45 52 L43 62 M51 52 L52 62" stroke="#3a3127" stroke-width="2.3" stroke-linecap="round"/>
+          <polygon points="33,46 14,51 16,56.5 35,52" fill="#3a3127"/></svg>
+        <div class="yl-p yl-a" style="animation-name:yl-caw;transform-origin:47% 66%">
+          <svg viewBox="0 0 100 70"><ellipse cx="47" cy="43" rx="17" ry="10.5" transform="rotate(-16 47 43)" fill="#3a3127"/>
+            <path d="M36 40 Q48 33 60 37 Q48 47 36 45 Z" fill="#4c4036"/>
+            <circle cx="63" cy="30.5" r="8.8" fill="#3a3127"/><path d="M67 25 Q75 25.5 81 31.5 L69 33 Z" fill="#3a3127"/>
+            <circle cx="65.4" cy="28.4" r="1.2" fill="#e4ecf0"/></svg>
+          <div class="yl-p yl-a" style="animation-name:yl-jaw;transform-origin:69% 47%"><svg viewBox="0 0 100 70"><path d="M68.5 33 L80.5 32 Q75 35.5 69.5 36 Z" fill="#3a3127"/></svg></div>
+          <div class="yl-p yl-a" style="animation-name:yl-voice"><svg viewBox="0 0 100 70"><path d="M85 26 Q88 30 85 34 M89 23 Q93 30 89 37" stroke="#6b5844" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg></div>
+        </div>
+      </div>
+      <div class="yl-name" data-ja="ワタリガラス" data-en="Common Raven" data-zh="渡鸦"></div>
+    </div>
+  </div>
+  <div class="yl-bar"><i></i></div>
+  <div class="yl-note" id="yl-note">読み込み中</div>
+</div>
+<script>
+(function(){
+  var root=document.getElementById('yl'); if(!root) return;
+  var l=(navigator.language||'ja').toLowerCase(), lang=l.indexOf('ja')===0?'ja':l.indexOf('zh')===0?'zh':'en';
+  var names=root.querySelectorAll('.yl-name');
+  for(var i=0;i<names.length;i++) names[i].textContent=names[i].getAttribute('data-'+lang);
+  document.getElementById('yl-note').textContent=lang==='ja'?'読み込み中':lang==='zh'?'加载中':'Loading';
+  // 毎回ちがう鳥から始める（10羽のどれか）
+  root.style.setProperty('--off',(Math.floor(Math.random()*10)*1.4)+'s');
+  var bar=root.querySelector('.yl-bar>i'), shown=0;
+  window.yachoLoader={
+    progress:function(p){ if(p>shown){ shown=p; bar.style.transform='scaleX('+Math.min(1,p)+')'; } },
+    done:function(){ bar.style.transform='scaleX(1)'; root.classList.add('yl-out'); hideT=setTimeout(function(){ root.style.display='none'; },600); },
+    // ゲームの途中の読み込み（フィールドの移動で鳥のデータを待つ間）にも同じ画面を出す（12-19。GameHUD.Travel → YachoLoader.jslib）
+    show:function(){ clearTimeout(hideT); root.style.setProperty('--off',(Math.floor(Math.random()*10)*1.4)+'s'); root.style.display='flex';
+      bar.parentNode.style.visibility='hidden'; void root.offsetWidth; root.classList.remove('yl-out'); }
+  };
+  var hideT=0;
+})();
+</script>
+
+    <div id="unity-container" class="unity-desktop">
+      <canvas id="unity-canvas" width=960 height=600 tabindex="-1"></canvas>
+      <div id="unity-loading-bar">
+        <div id="unity-logo"></div>
+        <div id="unity-progress-bar-empty">
+          <div id="unity-progress-bar-full"></div>
+        </div>
+      </div>
+      <div id="unity-warning"> </div>
+      <div id="unity-footer">
+        <div id="unity-logo-title-footer"></div>
+        <div id="unity-fullscreen-button"></div>
+        <div id="unity-build-title">YachoAlaska</div>
+      </div>
+    </div>
+    <script>
+      var canvas = document.querySelector("#unity-canvas");
+
+      // Shows a temporary message banner/ribbon for a few seconds, or
+      // a permanent error message on top of the canvas if type=='error'.
+      // If type=='warning', a yellow highlight color is used.
+      // Modify or remove this function to customize the visually presented
+      // way that non-critical warnings and error messages are presented to the
+      // user.
+      function unityShowBanner(msg, type) {
+        var warningBanner = document.querySelector("#unity-warning");
+        function updateBannerVisibility() {
+          warningBanner.style.display = warningBanner.children.length ? 'block' : 'none';
+        }
+        var div = document.createElement('div');
+        div.innerHTML = msg;
+        warningBanner.appendChild(div);
+        if (type == 'error') div.style = 'background: red; padding: 10px;';
+        else {
+          if (type == 'warning') div.style = 'background: yellow; padding: 10px;';
+          setTimeout(function() {
+            warningBanner.removeChild(div);
+            updateBannerVisibility();
+          }, 5000);
+        }
+        updateBannerVisibility();
+      }
+
+      var buildUrl = (function(){try{var g=document.createElement('canvas').getContext('webgl2');return g&&!g.getExtension('WEBGL_compressed_texture_s3tc')&&g.getExtension('WEBGL_compressed_texture_astc')?'BuildPhone':'Build';}catch(e){return 'Build';}})();
+      var loaderUrl = buildUrl + "/Dev.loader.js" + "?v=202612261533";
+      var config = {
+        arguments: [],
+        dataUrl: buildUrl + "/Dev.data.unityweb" + "?v=202612261533",
+        frameworkUrl: buildUrl + "/Dev.framework.js.unityweb" + "?v=202612261533",
+        codeUrl: buildUrl + "/Dev.wasm.unityweb" + "?v=202612261533",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "Noraneko",
+        productName: "YachoAlaska",
+        productVersion: "1.0",
+        showBanner: unityShowBanner,
+        // errorHandler: function(err, url, line) {
+        //    alert("error " + err + " occurred at line " + line);
+        //    // Return 'true' if you handled this error and don't want Unity
+        //    // to process it further, 'false' otherwise.
+        //    return true;
+        // },
+      };
+
+      // By default, Unity keeps WebGL canvas render target size matched with
+      // the DOM size of the canvas element (scaled by window.devicePixelRatio)
+      // Set this to false if you want to decouple this synchronization from
+      // happening inside the engine, and you would instead like to size up
+      // the canvas DOM size and WebGL render target sizes yourself.
+      // config.matchWebGLToCanvasSize = false;
+
+      // If you would like all file writes inside Unity Application.persistentDataPath
+      // directory to automatically persist so that the contents are remembered when
+      // the user revisits the site the next time, uncomment the following line:
+      config.autoSyncPersistentDataPath = true;
+      // This autosyncing is currently not the default behavior to avoid regressing
+      // existing user projects that might rely on the earlier manual
+      // JS_FileSystem_Sync() behavior, but in future Unity version, this will be
+      // expected to change.
+
+      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+        // Mobile device style: fill the whole browser client area with the game canvas:
+
+        var meta = document.createElement('meta');
+        meta.name = 'viewport';
+        meta.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes';
+        document.getElementsByTagName('head')[0].appendChild(meta);
+        document.querySelector("#unity-container").className = "unity-mobile";
+        canvas.className = "unity-mobile";
+
+        // To lower canvas resolution on mobile devices to gain some
+        // performance, uncomment the following line:
+        config.devicePixelRatio = 1;
+
+
+      } else {
+        // Desktop style: Render the game canvas in a window that can be maximized to fullscreen:
+        function yachoFit(){var fw=window.innerWidth,fh=window.innerHeight-44;var w=Math.max(320,Math.min(fw,fh*1.6));canvas.style.width=Math.floor(w)+'px';canvas.style.height=Math.floor(w/1.6)+'px';}yachoFit();window.addEventListener('resize',yachoFit);
+      }
+
+      document.querySelector("#unity-loading-bar").style.display = "block";
+
+      var script = document.createElement("script");
+      script.src = loaderUrl;
+      script.onload = () => {
+        createUnityInstance(canvas, config, (progress) => {
+          document.querySelector("#unity-progress-bar-full").style.width = 100 * progress + "%"; if (window.yachoLoader) yachoLoader.progress(progress);
+              }).then((unityInstance) => {
+                window.unityInstance = unityInstance;
+                (function(){var f=function(){try{unityInstance.Module.FS.syncfs(false,function(){});}catch(e){}};document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')f();});window.addEventListener('pagehide',f);window.addEventListener('beforeunload',f);})();
+                document.querySelector("#unity-loading-bar").style.display = "none"; if (window.yachoLoader) yachoLoader.done();
+                document.querySelector("#unity-fullscreen-button").onclick = () => {
+                  unityInstance.SetFullscreen(1);
+                };
+
+              }).catch((message) => {
+                alert(message);
+              });
+            };
+
+      document.body.appendChild(script);
+
+    </script>
+  <script>['gesturestart','gesturechange','gestureend'].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault();},{passive:false});});document.addEventListener('touchmove',function(e){if(e.touches.length>1)e.preventDefault();},{passive:false});</script></body>
+</html>

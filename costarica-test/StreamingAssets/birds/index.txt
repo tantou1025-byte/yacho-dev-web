@@ -1,0 +1,6 @@
+barn_swallow
+great_egret
+osprey
+peregrine_falcon
+ruddy_turnstone
+sanderling
